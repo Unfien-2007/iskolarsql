@@ -18,8 +18,12 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
@@ -46,11 +50,17 @@ public class WizardController {
     @FXML private Label gateLabel;
     @FXML private Button gateButton;
     @FXML private ScrollPane wizardScroll;
+    @FXML private VBox wizardBody;
     @FXML private StackPane stepStack;
+    @FXML private GridPane step1Grid;
+    @FXML private GridPane step2Grid;
+    @FXML private GridPane step3Grid;
     @FXML private Label chip1;
     @FXML private Label chip2;
     @FXML private Label chip3;
     @FXML private Label chip4;
+    @FXML private ProgressBar stepProgress;
+    @FXML private Label stepCountLabel;
     @FXML private Label errorLabel;
     @FXML private Button backButton;
     @FXML private Button nextButton;
@@ -82,6 +92,11 @@ public class WizardController {
 
     private Label[] chips;
     private int step;
+    private boolean responsiveLayoutInitialized;
+    private final Map<GridPane, List<GridPlacement>> desktopGridLayouts = new HashMap<>();
+    private final Map<GridPane, List<ColumnConstraints>> desktopColumnLayouts = new HashMap<>();
+
+    private record GridPlacement(Node node, Integer row, Integer column, Integer rowSpan, Integer columnSpan) { }
 
     private long userId;
     private int studentId;
@@ -94,6 +109,12 @@ public class WizardController {
     @FXML
     private void initialize() {
         chips = new Label[]{chip1, chip2, chip3, chip4};
+        captureGridLayout(step1Grid);
+        captureGridLayout(step2Grid);
+        captureGridLayout(step3Grid);
+        wizardScroll.widthProperty().addListener((observable, oldWidth, newWidth) ->
+                updateResponsiveLayout(newWidth.doubleValue()));
+        updateResponsiveLayout(wizardScroll.getWidth());
 
         sexCombo.getItems().addAll(Sex.values());
         sexCombo.setConverter(new StringConverter<>() {
@@ -132,6 +153,87 @@ public class WizardController {
 
         ServiceFactory.profileService().findByUserId(userId).ifPresent(this::populateFrom);
         showStep(0);
+    }
+
+    private void captureGridLayout(GridPane grid) {
+        desktopGridLayouts.put(grid, grid.getChildren().stream()
+                .map(node -> new GridPlacement(node,
+                        GridPane.getRowIndex(node), GridPane.getColumnIndex(node),
+                        GridPane.getRowSpan(node), GridPane.getColumnSpan(node)))
+                .toList());
+        desktopColumnLayouts.put(grid, List.copyOf(grid.getColumnConstraints()));
+    }
+
+    private void updateResponsiveLayout(double width) {
+        boolean compact = width < 720;
+        if (responsiveLayoutInitialized == compact) {
+            return;
+        }
+        responsiveLayoutInitialized = compact;
+        if (compact) {
+            wizardBody.getStyleClass().add("compact");
+        } else {
+            wizardBody.getStyleClass().remove("compact");
+        }
+        for (GridPane grid : desktopGridLayouts.keySet()) {
+            if (compact) {
+                applyCompactGridLayout(grid);
+            } else {
+                restoreGridLayout(grid);
+            }
+        }
+    }
+
+    private void applyCompactGridLayout(GridPane grid) {
+        List<GridPlacement> placements = new ArrayList<>(desktopGridLayouts.get(grid));
+        placements.sort((first, second) -> {
+            int rowOrder = Integer.compare(first.row() == null ? 0 : first.row(),
+                    second.row() == null ? 0 : second.row());
+            return rowOrder != 0 ? rowOrder
+                    : Integer.compare(first.column() == null ? 0 : first.column(),
+                    second.column() == null ? 0 : second.column());
+        });
+
+        ColumnConstraints column = new ColumnConstraints();
+        column.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().setAll(column);
+
+        int fieldIndex = 0;
+        for (int i = 0; i < placements.size(); i++) {
+            Node node = placements.get(i).node();
+            if (node instanceof CheckBox) {
+                GridPane.setRowIndex(node, fieldIndex * 2);
+                GridPane.setColumnIndex(node, 0);
+                GridPane.setColumnSpan(node, 1);
+                continue;
+            }
+            if (node instanceof Label && i + 1 < placements.size()) {
+                Node control = placements.get(i + 1).node();
+                GridPane.setRowIndex(node, fieldIndex * 2);
+                GridPane.setColumnIndex(node, 0);
+                GridPane.setColumnSpan(node, 1);
+                GridPane.setRowIndex(control, fieldIndex * 2 + 1);
+                GridPane.setColumnIndex(control, 0);
+                GridPane.setColumnSpan(control, 1);
+                fieldIndex++;
+                i++;
+            } else {
+                GridPane.setRowIndex(node, fieldIndex * 2);
+                GridPane.setColumnIndex(node, 0);
+                GridPane.setColumnSpan(node, 1);
+                fieldIndex++;
+            }
+        }
+    }
+
+    private void restoreGridLayout(GridPane grid) {
+        for (GridPlacement placement : desktopGridLayouts.get(grid)) {
+            GridPane.setRowIndex(placement.node(), placement.row());
+            GridPane.setColumnIndex(placement.node(), placement.column());
+            GridPane.setRowSpan(placement.node(), placement.rowSpan());
+            GridPane.setColumnSpan(placement.node(), placement.columnSpan());
+        }
+        grid.getColumnConstraints().setAll(desktopColumnLayouts.get(grid));
     }
 
     private void hideWizard() {
@@ -214,6 +316,8 @@ public class WizardController {
         }
         backButton.setDisable(index == 0);
         nextButton.setText(index == 3 ? "Finish" : "Next");
+        stepProgress.setProgress((index + 1) / (double) chips.length);
+        stepCountLabel.setText("STEP " + (index + 1) + " OF " + chips.length);
     }
 
     private void next() {

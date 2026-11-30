@@ -3,7 +3,7 @@
 Desktop scholarship discovery, two-stage weighted matching, and Kanban
 application tracking for Filipino students.
 
-> **Latest release:** [`v1.0.3`](https://github.com/Unfien-2007/iskolarsql/releases/tag/v1.0.3) — Windows installer with SHA-256 checksum.  
+> **Latest release:** [`v1.0.4`](https://github.com/Unfien-2007/iskolarsql/releases/tag/v1.0.4) — Windows installer with SHA-256 checksum.  
 > **Live API:** [`iskolarpath-api.onrender.com/api/health`](https://iskolarpath-api.onrender.com/api/health)
 
 | Layer        | Technology |

@@ -5,10 +5,12 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -30,23 +32,32 @@
 
             <!-- Wizard -->
             <ScrollPane fx:id="wizardScroll" fitToWidth="true" styleClass="wizard-scroll">
-                <VBox alignment="TOP_CENTER" maxWidth="840" spacing="14" styleClass="wizard-body">
+                <StackPane alignment="TOP_CENTER">
+                    <VBox fx:id="wizardBody" alignment="TOP_CENTER" maxWidth="840" minWidth="0"
+                          spacing="14" styleClass="wizard-body">
+                    <Label text="YOUR SCHOLARSHIP PROFILE" styleClass="wizard-eyebrow"/>
                     <Label text="Profile Wizard" styleClass="view-title"/>
                     <Label text="Four quick steps — your answers power the matching engine."
                            styleClass="view-subtitle" wrapText="true" textAlignment="CENTER"/>
 
-                    <HBox alignment="CENTER" spacing="10">
+                    <FlowPane alignment="CENTER" hgap="10" vgap="8">
                         <Label fx:id="chip1" text="1 · Academic" styleClass="step-chip"/>
                         <Label fx:id="chip2" text="2 · Financial" styleClass="step-chip"/>
                         <Label fx:id="chip3" text="3 · Location &amp; Tags" styleClass="step-chip"/>
                         <Label fx:id="chip4" text="4 · Documents" styleClass="step-chip"/>
+                    </FlowPane>
+
+                    <HBox alignment="CENTER" spacing="12" styleClass="wizard-progress-row">
+                        <ProgressBar fx:id="stepProgress" progress="0.25" maxWidth="440"
+                                     HBox.hgrow="ALWAYS" styleClass="wizard-progress"/>
+                        <Label fx:id="stepCountLabel" text="STEP 1 OF 4" styleClass="wizard-step-count"/>
                     </HBox>
 
                     <StackPane fx:id="stepStack" maxWidth="800">
                         <!-- Step 1: about you + academic -->
                         <VBox fx:id="step1Pane" spacing="12" styleClass="step-pane">
                             <Label text="About you &amp; your academics" styleClass="step-heading"/>
-                            <GridPane hgap="12" vgap="10">
+                            <GridPane fx:id="step1Grid" hgap="12" vgap="10">
                                 <columnConstraints>
                                     <ColumnConstraints minWidth="120"/>
                                     <ColumnConstraints hgrow="ALWAYS"/>
@@ -90,7 +101,7 @@
                             <Label text="Your household finances" styleClass="step-heading"/>
                             <Label text="Income-based scholarships rank applicants by how far below the income cap they are."
                                    styleClass="view-subtitle" wrapText="true"/>
-                            <GridPane hgap="12" vgap="10">
+                            <GridPane fx:id="step2Grid" hgap="12" vgap="10">
                                 <columnConstraints>
                                     <ColumnConstraints minWidth="120"/>
                                     <ColumnConstraints hgrow="ALWAYS"/>
@@ -109,7 +120,7 @@
                         <!-- Step 3: location + tags -->
                         <VBox fx:id="step3Pane" spacing="12" styleClass="step-pane">
                             <Label text="Where you live &amp; special demographics" styleClass="step-heading"/>
-                            <GridPane hgap="12" vgap="10">
+                            <GridPane fx:id="step3Grid" hgap="12" vgap="10">
                                 <columnConstraints>
                                     <ColumnConstraints minWidth="120"/>
                                     <ColumnConstraints hgrow="ALWAYS"/>
@@ -143,7 +154,8 @@
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button fx:id="nextButton" text="Next" styleClass="primary-button" defaultButton="true"/>
                     </HBox>
-                </VBox>
+                    </VBox>
+                </StackPane>
             </ScrollPane>
         </StackPane>
     </center>
